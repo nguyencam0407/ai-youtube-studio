@@ -26,7 +26,9 @@ class DB:
         self.conn, self.pg = conn, postgres
 
     def _sql(self, sql: str) -> str:
-        return sql.replace("?", "%s") if self.pg else sql
+        # psycopg treats a literal '%' in SQL text as a placeholder marker, so escape it
+        # (e.g. LIKE 'agent:%') before turning '?' placeholders into '%s'.
+        return sql.replace("%", "%%").replace("?", "%s") if self.pg else sql
 
     def execute(self, sql: str, params=()):
         cur = self.conn.cursor()
