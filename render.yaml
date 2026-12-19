@@ -1,0 +1,24 @@
+# Render Blueprint. Secrets are marked sync:false: you type them in the Render dashboard, they are never in Git.
+services:
+  - type: web
+    name: ai-youtube-studio
+    runtime: docker
+    plan: starter            # always-on: the sync scheduler and SSE need a running process (free tier sleeps)
+    healthCheckPath: /api/health
+    envVars:
+      - key: PUBLIC_URL
+        sync: false          # e.g. https://ai-youtube-studio.onrender.com
+      - key: DATABASE_URL
+        sync: false          # Supabase session-pooler connection string
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: AGENT_SHARED_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI YouTube Studio</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <div class="logo">▶</div>
+    <h1>AI YouTube Studio</h1>
+    <p class="muted">Đăng nhập quản trị</p>
+    <input id="loginEmail" type="email" placeholder="Email (nếu đã cấu hình ADMIN_EMAIL)" autocomplete="username">
+    <input id="loginPass" type="password" placeholder="Mật khẩu" required autocomplete="current-password">
+    <button class="btn primary" type="submit">Đăng nhập</button>
+    <div id="loginErr" class="err"></div>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">▶</div><div><b>AI YouTube Studio</b><small id="modeLabel"></small></div></div>
+    <nav class="nav">
+      <div class="navlabel">Khu vực</div>
+      <a data-nav="dashboard">▦ <span>Dashboard</span></a>
+      <a data-nav="content">▤ <span>Nội dung &amp; Lịch đăng</span></a>
+      <a data-nav="claude">✦ <span>Claude &amp; Đồng bộ</span></a>
+    </nav>
+    <div>
+      <div class="navlabel">Kênh</div>
+      <div id="sideChannels" class="channel-list"></div>
+    </div>
+    <div class="sidebar-bottom"><span id="liveDot" class="dot off"></span> <span id="liveText">Đang kết nối realtime…</span>
+      <button class="link" data-act="logout">Đăng xuất</button></div>
+  </aside>
+  <main>
+    <div id="banner" class="banner hidden"></div>
+    <section id="view-dashboard" class="view"></section>
+    <section id="view-content" class="view"></section>
+    <section id="view-claude" class="view"></section>
+  </main>
+</div>
+
+<div id="modalBg" class="modal-bg hidden"><div id="modal" class="modal"></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>
