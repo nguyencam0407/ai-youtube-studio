@@ -243,6 +243,11 @@ class Studio:
             if exp < now():
                 raise ValidationError("Phiên OAuth đã hết hạn, hãy thử lại.", "state")
             tok = self.google.exchange_code(code, verifier)
+            granted = set((tok.get("scope") or "").split())
+            missing = [s for s in ("https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/youtube.upload") if s not in granted]
+            if missing:
+                raise ValidationError("Google chưa cấp quyền YouTube. Ở màn hình cấp quyền, hãy TICK TẤT CẢ các ô quyền YouTube (quản lý tài khoản YouTube, tải video lên) rồi bấm Tiếp tục. "
+                                      "Nếu đã kết nối trước đó, gỡ quyền app tại myaccount.google.com/permissions rồi kết nối lại.", "scope")
             info = self.google.userinfo(tok["access_token"])
             sub = info["sub"]
             acc = db.one("SELECT id FROM google_accounts WHERE google_sub=?", (sub,))

@@ -42,7 +42,7 @@ class FakeGoogle:
             form = urllib.parse.parse_qs(body.decode())
             if form["grant_type"][0] == "refresh_token" and self.refresh_error:
                 return j({"error": "invalid_grant"}, 400)
-            return j({"access_token": "AT-" + str(len(self.calls)), "refresh_token": "RT-secret-value", "expires_in": 3600, "scope": "x"})
+            return j({"access_token": "AT-" + str(len(self.calls)), "refresh_token": "RT-secret-value", "expires_in": 3600, "scope": getattr(self, "granted_scope", "openid email https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.upload")})
         if "openidconnect" in url:
             return j({"sub": "sub-123", "email": "owner@example.com"})
         if "/channels?" in url:
@@ -215,6 +215,14 @@ class TestYouTubeLogic(Base):
         self.assertEqual(self.st.cipher.decrypt(tok["refresh_token_enc"]), "RT-secret-value")
         self.assertNotEqual(acc["id"], ch["id"]); self.assertEqual(ch["youtube_channel_id"], "UC_real_channel_1")
         self.assertNotIn("refresh", json.dumps(self.st.list_accounts()))
+
+    def test_missing_youtube_scope_is_rejected_and_not_connected(self):
+        self.fake.granted_scope ="openid https://www.googleapis.com/auth/userinfo.email"
+        url = self.st.begin_google()
+        state = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["state"][0]
+        with self.assertRaises(ValidationError):
+            self.st.finish_google("c", state)
+        self.assertEqual(self.st.list_accounts(), [])
 
     def test_oauth_state_is_single_use(self):
         url = self.st.begin_google()
