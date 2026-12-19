@@ -44,6 +44,7 @@ Key idempotency phải ổn định giữa các lần thử lại (vd. `render-<
 | POST | `/api/agent/tasks` | **Tạo task**. `idempotency_key, kind, title, status(queued\|running), video_id?, channel_id?, payload?` |
 | GET | `/api/agent/tasks/{id}` | Xem task |
 | PATCH | `/api/agent/tasks/{id}` | `status(running\|done\|failed\|cancelled), progress 0-100, message, error, result{}` |
+| POST | `/api/agent/videos/{id}/link-youtube` | Claude đã tự upload bằng pipeline riêng (khi bạn cho phép tự đăng): `youtube_video_id` → máy chủ lưu id rồi đồng bộ kênh; trạng thái Scheduled/Published vẫn do YouTube xác nhận. Nếu lần đồng bộ trước đã nhập video đó thành dòng riêng thì gộp lại. |
 | POST | `/api/agent/videos/{id}/request-upload` | Yêu cầu upload → task `awaiting_approval` |
 | POST | `/api/agent/videos/{id}/request-schedule` | `idempotency_key, scheduled_at` → task `awaiting_approval` |
 

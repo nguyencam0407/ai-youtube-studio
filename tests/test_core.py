@@ -254,6 +254,27 @@ class TestYouTubeLogic(Base):
         d = self.st.dashboard()
         self.assertEqual(d["kpi"]["published"], 1); self.assertEqual(len(d["series"]), 2)
 
+    def test_agent_link_youtube_then_sync_confirms_status(self):
+        aid, cid = self.connect_channel()
+        v = self.st.create_video({"channel_id": cid, "title": "Own pipeline", "content_type": "short", "production_status": "review"}, agent=True)
+        with self.assertRaises(ValidationError):
+            self.st.link_youtube(v["id"], "bad id")
+        self.fake.videos["AbCdEfGhIj1"] = {"id": "AbCdEfGhIj1", "snippet": {"title": "Own pipeline", "publishedAt": "2026-12-01T00:00:00Z"},
+                                           "status": {"privacyStatus": "public", "uploadStatus": "processed"}, "statistics": {"viewCount": "7"},
+                                           "contentDetails": {"duration": "PT40S"}}
+        jobs.sync_channel(self.st, cid)  # sync imports it first as a separate row
+        self.assertEqual(len(self.st.list_videos()), 2)
+        linked = self.st.link_youtube(v["id"], "AbCdEfGhIj1")
+        self.assertEqual(linked["production_status"], "review")  # Claude never sets Published itself
+        self.assertEqual(len(self.st.list_videos()), 1)  # imported duplicate folded in
+        jobs.sync_channel(self.st, cid)
+        v2 = self.st.get_video(v["id"])
+        self.assertEqual((v2["production_status"], v2["view_count"], v2["upload_state"]), ("published", 7, "done"))
+        other = self.st.create_video({"channel_id": cid, "title": "Other", "content_type": "short"}, agent=True)
+        self.st.link_youtube(other["id"], "ZZZZZZZZZZ1")
+        with self.assertRaises(Conflict):
+            self.st.link_youtube(other["id"], "AbCdEfGhIj2")
+
     def _upload_ready(self):
         aid, cid = self.connect_channel()
         (self.cfg.media_dir / "a.mp4").write_bytes(b"x" * 1000)

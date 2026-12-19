@@ -415,6 +415,20 @@ def make_app(cfg, studio=None):
     def a_video_patch(c):
         c["h"].send_json(S.update_video(c["m"].group(1), c["h"].body(), actor="agent:" + c["agent"], agent=True))
 
+    @route("POST", "/api/agent/videos/([\\w-]+)/link-youtube")
+    def a_link_youtube(c):
+        """Claude uploaded with its own pipeline: store the YouTube id, then sync so YouTube decides the status."""
+        v = S.link_youtube(c["m"].group(1), c["h"].body().get("youtube_video_id"), actor="agent:" + c["agent"])
+        db = S.db(); ch = db.one("SELECT is_demo, youtube_channel_id FROM youtube_channels WHERE id=?", (v["channel_id"],)); db.close()
+        if ch and not ch["is_demo"] and ch["youtube_channel_id"]:
+            def run():
+                try:
+                    jobs.sync_channel(S, v["channel_id"], analytics=False)
+                except Exception:
+                    pass
+            threading.Thread(target=run, daemon=True).start()
+        c["h"].send_json(v)
+
     @route("POST", "/api/agent/tasks")
     def a_task_create(c):
         t, created = S.create_task(c["h"].body(), c["agent"])
