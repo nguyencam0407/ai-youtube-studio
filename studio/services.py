@@ -581,6 +581,33 @@ class Studio:
         self.bus.publish("tasks", {"id": tid})
         return self.get_task(tid)
 
+    def link_youtube(self, video_id, youtube_video_id, actor="agent"):
+        """Claude uploaded the video itself (its own pipeline) and reports the YouTube id.
+        Only the id is stored; Scheduled/Published still come from the next YouTube sync, never from Claude.
+        If a sync already imported that YouTube video as a separate row, that row is folded into this one."""
+        yid = str(youtube_video_id or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{11}", yid):
+            raise ValidationError("youtube_video_id không hợp lệ", "youtube_video_id")
+        db = self.db()
+        try:
+            cur = db.one("SELECT id, youtube_video_id FROM videos WHERE id=?", (video_id,))
+            if not cur:
+                raise NotFound("Video không tồn tại")
+            if cur["youtube_video_id"] and cur["youtube_video_id"] != yid:
+                raise Conflict("Video này đã gắn với một video YouTube khác.")
+            other = db.one("SELECT id FROM videos WHERE youtube_video_id=? AND id<>?", (yid, video_id))
+            if other:
+                db.run("UPDATE claude_tasks SET video_id=? WHERE video_id=?", (video_id, other["id"]))
+                db.run("DELETE FROM publishing_schedules WHERE video_id=?", (other["id"],))
+                db.run("DELETE FROM videos WHERE id=?", (other["id"],))
+            db.run("UPDATE videos SET youtube_video_id=?, upload_state=CASE WHEN upload_state='done' THEN 'done' ELSE 'processing' END, updated_at=? WHERE id=?",
+                   (yid, now(), video_id))
+            self.audit(db, actor, "video.link_youtube", video_id, yid + (" (gộp bản đồng bộ " + other["id"] + ")" if other else ""))
+        finally:
+            db.close()
+        self.bus.publish("videos", {"id": video_id})
+        return self.get_video(video_id)
+
     def request_action(self, video_id, kind, key, schedule_at=None, agent_name="claude"):
         """Claude asks for upload/schedule. It is NEVER executed without a human approval."""
         v = self.get_video(video_id)
